@@ -1,5 +1,4 @@
-import { useValue } from '@tldraw/state-react'
-import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, ReactNode, useContext, useEffect, useMemo, useRef } from 'react'
 import { useMaybeEditor } from '../hooks/useEditor'
 import { LicenseManager } from './LicenseManager'
 
@@ -31,10 +30,6 @@ export function useMaybeLicenseManager(): LicenseManager | null {
 	return licenseManager ?? editor?.licenseManager ?? null
 }
 
-function shouldHideEditorAfterDelay(licenseState: string): boolean {
-	return licenseState === 'expired' || licenseState === 'unlicensed-production'
-}
-
 /** @internal */
 export const LICENSE_TIMEOUT = 5000
 
@@ -49,10 +44,7 @@ export function LicenseProvider({
 	// Keyed on the license key: the editor is recreated when the key changes, and must not be
 	// handed a manager that validated the old key.
 	const licenseManager = useMemo(() => new LicenseManager(licenseKey), [licenseKey])
-	const licenseState = useValue(licenseManager.state)
-	// The manager whose LICENSE_TIMEOUT elapsed; compared by identity so a new key un-gates the editor.
-	const [gatedManager, setGatedManager] = useState<LicenseManager | null>(null)
-	const showEditor = gatedManager !== licenseManager
+	// License checking is disabled, so there is no gating: the editor is always shown.
 
 	// Dispose only the replaced manager, never on cleanup: strict mode re-runs effects with the
 	// same manager, and disposing it there would silence the live one.
@@ -64,29 +56,7 @@ export function LicenseProvider({
 		previousManager.current = licenseManager
 	}, [licenseManager])
 
-	// When license expires or no license in production, show for 5 seconds then hide
-	useEffect(() => {
-		if (shouldHideEditorAfterDelay(licenseState) && showEditor) {
-			// eslint-disable-next-line no-restricted-globals
-			const timer = setTimeout(() => {
-				setGatedManager(licenseManager)
-			}, LICENSE_TIMEOUT)
-
-			return () => clearTimeout(timer)
-		}
-	}, [licenseManager, licenseState, showEditor])
-
-	// If license is expired or no license in production and 5 seconds have passed, don't render anything (blank screen)
-	if (shouldHideEditorAfterDelay(licenseState) && !showEditor) {
-		return <LicenseGate />
-	}
-
 	return <LicenseContext.Provider value={licenseManager}>{children}</LicenseContext.Provider>
-}
-
-// Renders as a hidden div that can be detected by tests
-function LicenseGate() {
-	return <div data-testid="tl-license-expired" style={{ display: 'none' }} />
 }
 
 let envLicenseKey: string | undefined | null = undefined

@@ -102,9 +102,8 @@ export function EraserToolbarItem() {
 }
 
 /**
- * Renders the comment tool if it has been registered (e.g. via `@tldraw/commenting`) and commenting
- * is licensed. Renders nothing otherwise, so it's safe to include in the default toolbar for every
- * editor.
+ * Renders the comment tool if it has been registered (e.g. via `@tldraw/commenting`). Renders
+ * nothing otherwise, so it's safe to include in the default toolbar for every editor.
  *
  * @public @react
  */

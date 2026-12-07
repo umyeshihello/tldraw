@@ -4780,8 +4780,23 @@ export class Editor extends EventEmitter<TLEventMap> {
 
 		const renderingShapes: TLRenderingShape[] = []
 
-		let nextIndex = this.options.maxShapesPerPage * 2
-		let nextBackgroundIndex = this.options.maxShapesPerPage
+		// The rendering index stride must exceed the number of shapes being laid out so that
+		// background/foreground layers never overlap. Upstream used `maxShapesPerPage` for this,
+		// which breaks once that option is Infinity, so derive a finite stride from the actual
+		// shape count instead (bucketed to a power of two so indexes stay stable while drawing).
+		const pagesForStride = useEditorState ? [this.getCurrentPage()] : this.getPages()
+		let shapeCountForStride = 0
+		for (const page of pagesForStride) {
+			shapeCountForStride += this.getPageShapeIds(page.id).size
+		}
+		let indexStride = 4096
+		while (indexStride <= shapeCountForStride) indexStride *= 2
+		if (Number.isFinite(this.options.maxShapesPerPage)) {
+			indexStride = Math.max(indexStride, this.options.maxShapesPerPage)
+		}
+
+		let nextIndex = indexStride * 2
+		let nextBackgroundIndex = indexStride
 
 		const erasingShapeIds = new Set(this.getErasingShapeIds())
 
@@ -4828,7 +4843,7 @@ export class Editor extends EventEmitter<TLEventMap> {
 			if (util.providesBackgroundForChildren(shape)) {
 				backgroundIndexToRestore = nextBackgroundIndex
 				nextBackgroundIndex = nextIndex
-				nextIndex += this.options.maxShapesPerPage
+				nextIndex += indexStride
 			}
 
 			for (const childId of childIds) {

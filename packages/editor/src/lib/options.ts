@@ -302,7 +302,8 @@ export interface TldrawOptions {
 
 /** @public */
 export const defaultTldrawOptions = {
-	maxShapesPerPage: 4000,
+	// Fork: no per-page shape limit.
+	maxShapesPerPage: Infinity,
 	maxFilesAtOnce: 100,
 	maxPages: 40,
 	animationMediumMs: 320,

@@ -29,6 +29,8 @@ jobs:
           docker cp tlweb:/usr/share/nginx/html ./site
           ls site/assets | grep -E 'IBMPlexSans-Medium.*\.woff2'
           ls site/assets | grep -E '0_merged.*\.svg'
+          ls site/assets | grep -E 'InterVariable.*\.woff2'
+          if grep -rl 'fonts.googleapis' site; then echo 'still loading Google Fonts'; exit 1; fi
           font=$(ls site/assets | grep -E 'Shantell_Sans-Informal_Regular-.*\.woff2' | head -1)
           curl -fsSI "http://localhost:8080/assets/$font" | grep -i 'content-type'
           docker logs tlweb

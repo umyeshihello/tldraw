@@ -1,0 +1,35 @@
+name: Docker image
+
+on:
+  push:
+    branches: [main, docker]
+    paths: [Dockerfile, docker/**, templates/vite/**, packages/**, pnpm-lock.yaml, .github/workflows/docker.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t tldraw-unlimited .
+      - name: Smoke test
+        run: |
+          docker run -d --name t -p 8080:80 tldraw-unlimited
+          sleep 2
+          curl -fsS http://localhost:8080/ | tee index.html | grep -q '<div id="root">'
+          js=$(grep -oE 'assets/[^"]+\.js' index.html | head -1)
+          curl -fsSI "http://localhost:8080/$js" | tee headers.txt
+          grep -qi 'immutable' headers.txt
+          docker logs t
+      - name: Push to GHCR
+        if: github.ref == 'refs/heads/main'
+        run: |
+          img=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tldraw-unlimited:latest
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag tldraw-unlimited "$img"
+          docker push "$img"

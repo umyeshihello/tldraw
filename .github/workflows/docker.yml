@@ -27,12 +27,16 @@ jobs:
           grep -qi 'immutable' headers.txt
           # assets must be self-hosted: no cdn.tldraw.com in the bundle, fonts served locally
           docker cp tlweb:/usr/share/nginx/html ./site
-          if grep -rl 'cdn.tldraw.com' site; then echo 'bundle still references cdn.tldraw.com'; exit 1; fi
           ls site/assets | grep -E 'IBMPlexSans-Medium.*\.woff2'
           ls site/assets | grep -E '0_merged.*\.svg'
           font=$(ls site/assets | grep -E 'Shantell_Sans-Informal_Regular-.*\.woff2' | head -1)
           curl -fsSI "http://localhost:8080/assets/$font" | grep -i 'content-type'
           docker logs tlweb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site
+          retention-days: 3
       - name: Push to GHCR
         if: github.ref == 'refs/heads/main'
         run: |

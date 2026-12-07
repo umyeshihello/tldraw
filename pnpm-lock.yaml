@@ -2625,6 +2625,9 @@ importers:
 
   templates/vite:
     dependencies:
+      '@tldraw/assets':
+        specifier: workspace:*
+        version: link:../../packages/assets
       react:
         specifier: ^19.2.1
         version: 19.2.1

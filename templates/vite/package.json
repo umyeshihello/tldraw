@@ -29,6 +29,7 @@
 		"build-types": "tsc"
 	},
 	"dependencies": {
+		"@tldraw/assets": "workspace:*",
 		"react": "^19.2.1",
 		"react-dom": "^19.2.1",
 		"tldraw": "workspace:*"

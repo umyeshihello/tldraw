@@ -24,8 +24,10 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - name: Install
-        run: pnpm install --frozen-lockfile --filter "tldraw-vite-example..."
+      - name: Install (root postinstall runs refresh-assets to populate packages/assets)
+        env:
+          HUSKY: '0'
+        run: pnpm install --frozen-lockfile --filter "tldraw-vite-example..." --filter "@tldraw/monorepo..."
       - name: Build
         working-directory: templates/vite
         env:

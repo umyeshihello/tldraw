@@ -19,13 +19,13 @@ jobs:
         run: docker build -t tldraw-unlimited .
       - name: Smoke test
         run: |
-          docker run -d --name t -p 8080:80 tldraw-unlimited
+          docker run -d --name tlweb -p 8080:80 tldraw-unlimited
           sleep 2
           curl -fsS http://localhost:8080/ | tee index.html | grep -q '<div id="root">'
           js=$(grep -oE 'assets/[^"]+\.js' index.html | head -1)
           curl -fsSI "http://localhost:8080/$js" | tee headers.txt
           grep -qi 'immutable' headers.txt
-          docker logs t
+          docker logs tlweb
       - name: Push to GHCR
         if: github.ref == 'refs/heads/main'
         run: |

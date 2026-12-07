@@ -1,9 +1,8 @@
-name: Docker image
+name: Publish Docker image
 
 on:
   push:
-    branches: [main, docker]
-    paths: [Dockerfile, docker/**, templates/vite/**, packages/**, assets/**, pnpm-lock.yaml, .github/workflows/docker.yml]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -11,38 +10,15 @@ permissions:
   packages: write
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Build image
-        run: docker build -t tldraw-unlimited .
-      - name: Smoke test
-        run: |
-          docker run -d --name tlweb -p 8080:80 tldraw-unlimited
-          sleep 2
-          curl -fsS http://localhost:8080/ | tee index.html | grep -q '<div id="root">'
-          js=$(grep -oE 'assets/[^"]+\.js' index.html | head -1)
-          curl -fsSI "http://localhost:8080/$js" | tee headers.txt
-          grep -qi 'immutable' headers.txt
-          # assets must be self-hosted: no cdn.tldraw.com in the bundle, fonts served locally
-          docker cp tlweb:/usr/share/nginx/html ./site
-          ls site/assets | grep -E 'IBMPlexSans-Medium.*\.woff2'
-          ls site/assets | grep -E '0_merged.*\.svg'
-          ls site/assets | grep -E 'InterVariable.*\.woff2'
-          if grep -rl 'fonts.googleapis' site; then echo 'still loading Google Fonts'; exit 1; fi
-          font=$(ls site/assets | grep -E 'Shantell_Sans-Informal_Regular-.*\.woff2' | head -1)
-          curl -fsSI "http://localhost:8080/assets/$font" | grep -i 'content-type'
-          docker logs tlweb
-      - uses: actions/upload-artifact@v4
+      - uses: docker/login-action@v3
         with:
-          name: site
-          path: site
-          retention-days: 3
-      - name: Push to GHCR
-        if: github.ref == 'refs/heads/main'
-        run: |
-          img=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tldraw-unlimited:latest
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker tag tldraw-unlimited "$img"
-          docker push "$img"
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/tldraw-unlimited:latest

@@ -24,7 +24,8 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - name: Install (root postinstall runs refresh-assets to populate packages/assets)
+      # Including the root workspace runs its postinstall (refresh-assets), which bundles fonts/icons.
+      - name: Install
         env:
           HUSKY: '0'
         run: pnpm install --frozen-lockfile --filter "tldraw-vite-example..." --filter "@tldraw/monorepo..."
